@@ -5,6 +5,7 @@
 
 import sys
 
+import os 
 
 # ---------------------------------------------------------------
 # DADOS
@@ -89,6 +90,17 @@ def ler_ementa(nome_ficheiro):
 def guardar_ementa(ementa, nome_ficheiro):
     """Escreve o cabeçalho e uma linha por artigo, no MESMO formato
     do ficheiro original, com as doses atualizadas."""
+    try:
+        with open(nome_ficheiro,"w", encoding="utf-8") as ficheiro:
+            ficheiro.write("codigo,nome,categoria,preco,doses\n")
+
+            for codigo, artigo in ementa.items():
+                ficheiro.write(
+                    f"{codigo},{artigo['nome']},{artigo['categoria']},"
+                    f"{artigo['preco']:.2f},{artigo['doses']}\n"
+                )
+    except OSError as erro:
+        print("Erro ao guardar o ficheiro:", erro)
     pass
 
 
@@ -143,14 +155,16 @@ def passa_filtros(artigo, filtros):
     return True
 
 
-def mostrar_ementa(ementa, filtros=None):
+def mostrar_ementa(ementa, pedido, filtros=None):
     """Imprime a ementa em tabela (código, nome, categoria, preço, doses),
     só com os artigos que passam nos filtros."""
-    artigos = [
-        (codigo, artigo)
-        for codigo, artigo in ementa.items()
-        if passa_filtros(artigo, filtros)
-    ]
+    artigos = []
+    for codigo, artigo in ementa.items():
+        artigo_visto = artigo.copy()
+        artigo_visto["doses"] -= pedido.get(codigo, 0)
+
+        if passa_filtros(artigo_visto, filtros):
+            artigos.append((codigo, artigo_visto))
 
     print(f"{'Código':<8} {'Nome':<35} {'Categoria':<12} {'Preço':>8} {'Doses':>8}")
     print("-" * 75)
@@ -197,40 +211,102 @@ def adicionar_ao_pedido(ementa, pedido):
         f"(quantidade: {pedido[codigo]})."
     )
 
-
-def calcular_desconto(ementa, pedido):
+def calcular_desconto(subtotal):
     """Aplica a regra de desconto promocional (a definir e documentar
     no README). Devolve o valor do desconto em euros."""
-    pass
 
+    if subtotal >= 45:
+        return subtotal * 0.15
+    elif subtotal >= 30:
+        return subtotal * 0.10
+    else:
+        return 0
 
 def calcular_totais(ementa, pedido):
     """Devolve (subtotal, desconto, taxa_entrega, total).
     Taxa de 2,50 € se o valor (já com desconto) for < 20 €.
     Pedido vazio -> sem taxa. É usada pelo pedido E pela fatura."""
-    pass
+    subtotal = 0
+    
+    for codigo in pedido:
+        artigo = ementa[codigo]
+        subtotal += round(artigo['preco'] * pedido[codigo], 2)
+    
+    desconto = round(calcular_desconto(subtotal),2) 
+    
+    valor_com_desconto = subtotal - desconto
+    
+    if 0 < valor_com_desconto < 20 :
+        taxa_entrega = 2.50
+    else:
+        taxa_entrega = 0
+
+    total = round(valor_com_desconto + taxa_entrega, 2)  
+    return subtotal, desconto, taxa_entrega, total
 
 
 def mostrar_pedido(ementa, pedido):
     """Lista nomes, quantidades, subtotal, desconto, taxa e total.
     Se o pedido estiver vazio, avisa."""
-    pass
+    
+    subtotal, desconto, taxa_entrega, total = calcular_totais(ementa, pedido)
+    if not pedido:
+        print("O pedido está vazio!")
+        return
+    
+    print(f"{"PEDIDO":^32}")
+    print("-" * 32)    
+    for codigo in pedido:
+        artigo = ementa[codigo]
+        print("{}x {}".format(pedido[codigo], artigo['nome']))
+    print("\nTaxa de entrega: {:.2f}€\nTotal: {:.2f}€".format(taxa_entrega, total))
+    return
 
 
 def pagar_e_faturar(ementa, pedido):
     """Se o pedido estiver vazio, avisa e sai.
     Senão: imprime a fatura por categoria, abate as doses vendidas
     na ementa e esvazia o pedido (pedido.clear())."""
-    pass
-
+    print(imprimir_fatura(ementa, pedido))
+    return
 
 def imprimir_fatura(ementa, pedido):
     """Tabela formatada, organizada por categoria (ordem de CATEGORIAS),
-    com nome, quantidade, preço unitário, subtotal da linha, e no fim
+    com nome, quantidade, preço unitário, valor da linha, e no fim
     subtotal, desconto, taxa de entrega e total."""
-    pass
+    print("\n" + "=" * 64)
+    print(f"{'FATURA':^64}")
+    print("=" * 64)
+    print(f"{'Artigo':<35} {'Qtd':>4} {'Preço':>10} {'Valor':>10}")
 
+    for categoria in CATEGORIAS:
+        # artigos do pedido que pertencem a esta categoria
+        codigos = []
+        for codigo in pedido:
+            if ementa[codigo]["categoria"] == categoria:
+                codigos.append(codigo)
 
+        if codigos:
+            print("-" * 64)
+            print(categoria.upper())
+
+            for codigo in codigos:
+                artigo = ementa[codigo]
+                quantidade = pedido[codigo]
+                valor = artigo["preco"] * quantidade
+                print(
+                    f"{artigo['nome']:<35} {quantidade:>3} "
+                    f"{artigo['preco']:>11.2f} € {valor:>8.2f} €"
+                )
+
+    subtotal, desconto, taxa_entrega, total = calcular_totais(ementa, pedido)
+
+    print("=" * 64)
+    print(f"{'Subtotal':<51}{subtotal:>11.2f} €")
+    print(f"{'Desconto':<51}{desconto:>11.2f} €")
+    print(f"{'Taxa de entrega':<51}{taxa_entrega:>11.2f} €")
+    print(f"{'TOTAL':<51}{total:>11.2f} €")
+    print("=" * 64)
 # ---------------------------------------------------------------
 # PROGRAMA PRINCIPAL
 # ---------------------------------------------------------------
@@ -256,11 +332,11 @@ def main():
     pedido = {}
 
     while True:
+
         mostrar_menu()
         opcao = input("Opção: ").strip()
-
         if opcao == "1":
-            mostrar_ementa(ementa, pedir_filtros())
+            mostrar_ementa(ementa, pedido, pedir_filtros())
         elif opcao == "2":
             adicionar_ao_pedido(ementa, pedido)
         elif opcao == "3":
@@ -273,7 +349,10 @@ def main():
             break
         else:
             print("Opção inválida.")
-
+        
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (KeyboardInterrupt, EOFError):
+        print("\nPrograma interrompido. As alterações não foram guardadas.")
