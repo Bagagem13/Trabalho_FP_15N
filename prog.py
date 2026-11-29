@@ -83,7 +83,9 @@ def ler_ementa(nome_ficheiro):
         print("Erro: ficheiro não encontrado:", nome_ficheiro)
     except OSError as erro:
         print("Erro ao abrir o ficheiro:", erro)
-
+    except UnicodeDecodeError:
+        print("Erro: o ficheiro não está em formato UTF-8.")
+        return {}
     return ementa
 
 
@@ -128,7 +130,45 @@ def pedir_filtros():
     """Pergunta um filtro de cada vez (vazio = ignorar):
     categoria, preço máximo, só disponíveis, texto no nome.
     Devolve um dicionário, ex.: {"categoria": "prato", "preco_max": 9.0}"""
-    pass
+    filtros = {}
+    print("\nFiltros (carregue em Enter para ignorar)")
+    print("-" * 40)
+    while True:
+        categoria = input(f"Categoria: ({', '.join(CATEGORIAS)}): ").strip().lower()
+        if categoria == "":
+            break
+        if categoria in CATEGORIAS:
+            filtros["categoria"] = categoria
+            break
+        print("Erro: categoria inválida.")
+
+    while True:
+        num = input("Preço máximo: ").strip().replace(",", ".")
+        if num == "":
+            break
+        try:
+            preco_max = float(num)
+            if preco_max >= 0:
+                filtros["preco_max"] = preco_max
+                break
+            print("Erro: introduza um preço igual ou superior a 0.")
+        except ValueError:
+            print("Erro: introduza um número.")
+
+    while True:
+        resposta = input("Só artigos disponíveis? (s/n): ").strip().lower()
+        if resposta in ("", "n"):
+            break
+        if resposta == "s":
+            filtros["disponiveis"] = True
+            break
+        print("Erro: responda 's' ou 'n'.")
+
+    texto_nome = input("Texto no nome: ").strip()
+    if texto_nome:
+        filtros["texto"] = texto_nome
+    print()
+    return filtros
 
 
 def passa_filtros(artigo, filtros):
@@ -181,7 +221,7 @@ def mostrar_ementa(ementa, pedido, filtros=None):
             f"{artigo['preco']:>7.2f} € "
             f"{artigo['doses']:>5}"
         )
-
+    
 
 # ---------------------------------------------------------------
 # PEDIDO
@@ -227,21 +267,19 @@ def calcular_totais(ementa, pedido):
     Taxa de 2,50 € se o valor (já com desconto) for < 20 €.
     Pedido vazio -> sem taxa. É usada pelo pedido E pela fatura."""
     subtotal = 0
-    
     for codigo in pedido:
-        artigo = ementa[codigo]
-        subtotal += round(artigo['preco'] * pedido[codigo], 2)
-    
-    desconto = round(calcular_desconto(subtotal),2) 
-    
-    valor_com_desconto = subtotal - desconto
-    
-    if 0 < valor_com_desconto < 20 :
-        taxa_entrega = 2.50
+        subtotal += ementa[codigo]["preco"] * pedido[codigo]
+    subtotal = round(subtotal, 2)
+
+    desconto = round(calcular_desconto(subtotal), 2)
+    valor_com_desconto = round(subtotal - desconto, 2)
+
+    if 0 < valor_com_desconto < LIMITE_ENTREGA_GRATIS:
+        taxa_entrega = TAXA_ENTREGA
     else:
         taxa_entrega = 0
 
-    total = round(valor_com_desconto + taxa_entrega, 2)  
+    total = round(valor_com_desconto + taxa_entrega, 2)
     return subtotal, desconto, taxa_entrega, total
 
 
@@ -254,7 +292,7 @@ def mostrar_pedido(ementa, pedido):
         print("O pedido está vazio!")
         return
     
-    print(f"{"PEDIDO":^32}")
+    print(f"{'PEDIDO':^32}")
     print("-" * 32)    
     for codigo in pedido:
         artigo = ementa[codigo]
@@ -267,8 +305,16 @@ def pagar_e_faturar(ementa, pedido):
     """Se o pedido estiver vazio, avisa e sai.
     Senão: imprime a fatura por categoria, abate as doses vendidas
     na ementa e esvazia o pedido (pedido.clear())."""
-    print(imprimir_fatura(ementa, pedido))
-    return
+    if not pedido:
+        print("O seu pedido está vazio.")
+        return
+    imprimir_fatura(ementa, pedido)
+
+    for codigo, quantidade in pedido.items():
+        ementa[codigo]["doses"] -= quantidade
+
+    pedido.clear()
+    print("Pagamento efetuado. Obrigado!")
 
 def imprimir_fatura(ementa, pedido):
     """Tabela formatada, organizada por categoria (ordem de CATEGORIAS),
