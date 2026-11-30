@@ -3,6 +3,11 @@
 # Desenvolvam o trabalho neste ficheiro.
 # Podem criar outros ficheiros e importá-los aqui.
 
+# Não está a adicionar as sobremesas
+# Quando vamos pedir algo que já n existe, n deixa escrever a quantidade
+# Quando se vai pagar, n pagar automaticamente, ter a opçao de voltar a tras ou confirmar o pagamento
+# Se tivermos tempo podemos criar um sistema de login para o restaurante, para que cada cliente tenha uma carteira e possa pagar com o saldo que tem, e se n tiver saldo suficiente n pode adiciona o produto ao pedido
+
 import sys
 
 import os 
