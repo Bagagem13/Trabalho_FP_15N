@@ -3,9 +3,6 @@
 # Desenvolvam o trabalho neste ficheiro.
 # Podem criar outros ficheiros e importá-los aqui.
 
-# Não está a adicionar as sobremesas
-# Quando vamos pedir algo que já n existe, n deixa escrever a quantidade
-# Quando se vai pagar, n pagar automaticamente, ter a opçao de voltar a tras ou confirmar o pagamento
 # Se tivermos tempo podemos criar um sistema de login para o restaurante, para que cada cliente tenha uma carteira e possa pagar com o saldo que tem, e se n tiver saldo suficiente n pode adiciona o produto ao pedido
 
 import sys
@@ -249,10 +246,16 @@ def adicionar_ao_pedido(ementa, pedido):
         return
 
     artigo = ementa[codigo]
-    quantidade = pedir_inteiro_positivo("Quantidade: ")
     quantidade_no_pedido = pedido.get(codigo, 0)
+    doses_disponiveis = artigo["doses"] - quantidade_no_pedido
 
-    if quantidade_no_pedido + quantidade > artigo["doses"]:
+    if doses_disponiveis <= 0:
+        print("Erro: artigo sem doses disponíveis.")
+        return
+
+    quantidade = pedir_inteiro_positivo("Quantidade: ")
+
+    if quantidade > doses_disponiveis:
         print("Erro: quantidade superior às doses disponíveis.")
         return
 
@@ -314,12 +317,25 @@ def mostrar_pedido(ementa, pedido):
 
 def pagar_e_faturar(ementa, pedido):
     """Se o pedido estiver vazio, avisa e sai.
-    Senão: imprime a fatura por categoria, abate as doses vendidas
-    na ementa e esvazia o pedido (pedido.clear())."""
+    Senão: apresenta a fatura e pede confirmação antes de abater as
+    doses vendidas na ementa e esvaziar o pedido."""
     if not pedido:
         print("O seu pedido está vazio.")
         return
+
     imprimir_fatura(ementa, pedido)
+
+    while True:
+        confirmacao = input(
+            "Confirmar pagamento? (1 - Confirmar, 2 - Voltar): "
+        ).strip()
+        if confirmacao in ("1", "2"):
+            break
+        print("Erro: introduza 1 para confirmar ou 2 para voltar.")
+
+    if confirmacao == "2":
+        print("Pagamento cancelado. O pedido foi mantido.")
+        return
 
     for codigo, quantidade in pedido.items():
         ementa[codigo]["doses"] -= quantidade
