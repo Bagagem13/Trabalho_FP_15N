@@ -140,6 +140,8 @@ def pedir_filtros():
     while escolha != "s" and escolha != "n":
         escolha = input("Deseja aplicar filtros? (s/n): ").strip().lower()
     if escolha == "s":
+        print("\nFiltros (carregue em Enter para ignorar)")
+        print("-" * 40)
         while True:
             categoria = input(f"Categoria: ({', '.join(CATEGORIAS)}): ").strip().lower()
             if categoria == "":
