@@ -136,44 +136,48 @@ def pedir_filtros():
     categoria, preço máximo, só disponíveis, texto no nome.
     Devolve um dicionário, ex.: {"categoria": "prato", "preco_max": 9.0}"""
     filtros = {}
-    print("\nFiltros (carregue em Enter para ignorar)")
-    print("-" * 40)
-    while True:
-        categoria = input(f"Categoria: ({', '.join(CATEGORIAS)}): ").strip().lower()
-        if categoria == "":
-            break
-        if categoria in CATEGORIAS:
-            filtros["categoria"] = categoria
-            break
-        print("Erro: categoria inválida.")
-
-    while True:
-        num = input("Preço máximo: ").strip().replace(",", ".")
-        if num == "":
-            break
-        try:
-            preco_max = float(num)
-            if preco_max >= 0:
-                filtros["preco_max"] = preco_max
+    escolha = input("Deseja aplicar filtros? (s/n): ").strip().lower()
+    while escolha != "s" and escolha != "n":
+        escolha = input("Deseja aplicar filtros? (s/n): ").strip().lower()
+    if escolha == "s":
+        while True:
+            categoria = input(f"Categoria: ({', '.join(CATEGORIAS)}): ").strip().lower()
+            if categoria == "":
                 break
-            print("Erro: introduza um preço igual ou superior a 0.")
-        except ValueError:
-            print("Erro: introduza um número.")
+            if categoria in CATEGORIAS:
+                filtros["categoria"] = categoria
+                break
+            print("Erro: categoria inválida.")
 
-    while True:
-        resposta = input("Só artigos disponíveis? (s/n): ").strip().lower()
-        if resposta in ("", "n"):
-            break
-        if resposta == "s":
-            filtros["disponiveis"] = True
-            break
-        print("Erro: responda 's' ou 'n'.")
+        while True:
+            num = input("Preço máximo: ").strip().replace(",", ".")
+            if num == "":
+                break
+            try:
+                preco_max = float(num)
+                if preco_max >= 0:
+                    filtros["preco_max"] = preco_max
+                    break
+                print("Erro: introduza um preço igual ou superior a 0.")
+            except ValueError:
+                print("Erro: introduza um número.")
 
-    texto_nome = input("Texto no nome: ").strip()
-    if texto_nome:
-        filtros["texto"] = texto_nome
-    print()
-    return filtros
+        while True:
+            resposta = input("Só artigos disponíveis? (s/n): ").strip().lower()
+            if resposta in ("", "n"):
+                break
+            if resposta == "s":
+                filtros["disponiveis"] = True
+                break
+            print("Erro: responda 's' ou 'n'.")
+
+        texto_nome = input("Texto no nome: ").strip()
+        if texto_nome:
+            filtros["texto"] = texto_nome
+        print()
+        return filtros
+    else:
+        pass
 
 
 def passa_filtros(artigo, filtros):
